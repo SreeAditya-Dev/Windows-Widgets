@@ -106,7 +106,7 @@ export function useDraggable({ id, x, y, size, width, height, disabled = false }
         stop();
         if (!started) return;
 
-        // Swallow the click that follows a drag so buttons/photos don't react to it
+        // Swallow the click that follows a drag so buttons don't react to it
         const swallow = (ce: MouseEvent) => {
           ce.stopPropagation();
           ce.preventDefault();

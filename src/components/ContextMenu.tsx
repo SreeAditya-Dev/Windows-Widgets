@@ -2,8 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useWidgetStore } from '../hooks/useWidgetStore';
 import { SIZE_LABELS } from '../types/widget';
 import { WIDGET_META, TINT_SWATCHES } from '../widgets/defaults';
-import { choosePhotos } from '../widgets/shared';
-import { Trash2, Lock, Unlock, Layers, Check, Settings, SquarePen, FolderOpen, Image as ImageIcon, SplitSquareVertical, SlidersHorizontal } from 'lucide-react';
+import { Trash2, Lock, Unlock, Layers, Check, Settings, SquarePen, SplitSquareVertical, SlidersHorizontal } from 'lucide-react';
 
 const Item: React.FC<{
   icon?: React.ReactNode;
@@ -37,7 +36,6 @@ export const ContextMenu: React.FC = () => {
   const splitStack = useWidgetStore(s => s.splitStack);
   const setWidgetLocked = useWidgetStore(s => s.setWidgetLocked);
   const setEditMode = useWidgetStore(s => s.setEditMode);
-  const updateSettings = useWidgetStore(s => s.updateSettings);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -104,28 +102,6 @@ export const ContextMenu: React.FC = () => {
         </>
       )}
 
-      {(widget.type === 'photos' || widget.type === 'photo-stack') && (
-        <>
-          <Item
-            icon={<ImageIcon size={13} />}
-            onClick={run(async () => {
-              const patch = await choosePhotos('photo');
-              if (patch) updateSettings(widget.id, patch);
-            })}
-          >
-            Choose Photo…
-          </Item>
-          <Item
-            icon={<FolderOpen size={13} />}
-            onClick={run(async () => {
-              const patch = await choosePhotos('folder');
-              if (patch) updateSettings(widget.id, patch);
-            })}
-          >
-            Choose Photo Folder…
-          </Item>
-        </>
-      )}
       <Item icon={<Settings size={13} />} onClick={run(() => window.electronAPI?.openSettings(`widget:${widget.id}`))}>
         Edit “{meta.title}”…
       </Item>

@@ -7,9 +7,9 @@ import { WIDGET_ICONS } from '../../widgets/registry';
 import { WidgetPreview } from '../WidgetPreview';
 import { Search, Settings, Plus } from 'lucide-react';
 
-const CATEGORIES: ('All' | WidgetMeta['category'])[] = ['All', 'Clocks', 'Productivity', 'Utilities', 'System', 'Photos', 'Featured'];
+const CATEGORIES: ('All' | WidgetMeta['category'])[] = ['All', 'Clocks', 'Productivity', 'Utilities', 'System', 'Featured'];
 
-const PREVIEW_SCALE: Record<WidgetSize, number> = { small: 0.62, medium: 0.62, large: 0.62, xl: 0.5 };
+const PREVIEW_SCALE: Record<WidgetSize, number> = { small: 0.62, medium: 0.62, large: 0.62 };
 
 export const WidgetGallery: React.FC = () => {
   const isGalleryOpen = useWidgetStore(s => s.isGalleryOpen);

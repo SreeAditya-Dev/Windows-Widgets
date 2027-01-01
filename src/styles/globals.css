@@ -74,12 +74,6 @@
     0 6px 14px rgba(0, 0, 0, 0.2);
   z-index: 40;
 }
-/* Full-bleed photos: the drop shadow renders as dark, unrounded blocks at the bottom
-   corners of the transparent window (worst while Ken Burns animates), so drop it. */
-.widget-shell.full-bleed,
-.widget-shell.full-bleed.is-dragging {
-  box-shadow: none;
-}
 .widget-shell.is-entering {
   animation: widgetIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
@@ -100,7 +94,7 @@
   border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
-  /* Animated photos (Ken Burns) run on their own GPU layer, which border-radius
+  /* Animated parts (clock hand, rings) run on their own GPU layer, which border-radius
      alone doesn't always clip in a transparent window — clip-path always does. */
   clip-path: inset(0 round var(--radius));
 }
@@ -123,20 +117,6 @@
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   z-index: 5;
-}
-/* Photos / weather fill the whole widget edge-to-edge, like macOS: no hairline frame */
-.widget-clip.full-bleed::after {
-  box-shadow: none;
-}
-/* Bare widgets (Photo Stack): no surface, nothing clipped — cards sit on the desktop and can fly
-   past the edges. A dashed outline only in edit mode shows where the widget is. */
-.widget-clip.bare {
-  overflow: visible;
-  clip-path: none;
-}
-.widget-shell.bare.edit-mode .widget-clip {
-  outline: 1.5px dashed rgb(var(--ink) / 0.3);
-  outline-offset: -1px;
 }
 .scheme-light .widget-clip::after,
 .widget-clip.scheme-light::after {
@@ -313,19 +293,6 @@
 .stack-card.flip-down {
   transform: perspective(700px) rotateX(-10deg) translateY(8%) scale(0.94);
   opacity: 0.4;
-}
-
-/* Ken burns for photos */
-@keyframes kenburns {
-  0% {
-    transform: scale(1) translate(0, 0);
-  }
-  50% {
-    transform: scale(1.08) translate(-1%, -1%);
-  }
-  100% {
-    transform: scale(1.04) translate(1%, 0.5%);
-  }
 }
 
 /* ---------- Settings app ---------- */

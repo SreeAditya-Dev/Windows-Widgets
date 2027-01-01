@@ -77,17 +77,11 @@ export default {
         'apple-heavy': '40px'
       },
       animation: {
-        'ken-burns': 'kenburns 30s ease-in-out infinite alternate',
         'fade-in': 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         'scale-in': 'scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
         'pulse-subtle': 'pulseSubtle 2s ease-in-out infinite'
       },
       keyframes: {
-        kenburns: {
-          '0%': { transform: 'scale(1) translate(0, 0)' },
-          '50%': { transform: 'scale(1.08) translate(-1%, -1%)' },
-          '100%': { transform: 'scale(1.04) translate(1%, 0.5%)' }
-        },
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' }

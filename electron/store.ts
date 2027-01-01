@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { app } from 'electron';
 import { StoredConfig, WidgetInstance, DEFAULT_SETTINGS } from '../src/types/widget';
+import { WIDGET_META } from '../src/widgets/defaults';
 
 const DEFAULT_WIDGETS: WidgetInstance[] = [
   {
@@ -37,6 +38,18 @@ const DEFAULT_WIDGETS: WidgetInstance[] = [
     settings: { text: 'Right-click any widget for options.\nOpen Settings from the tray icon.' }
   }
 ];
+
+/** Drops widgets this version no longer has (weather, photos, calculator), on the desktop and inside Smart Stacks. */
+function withoutRemovedTypes(widgets: WidgetInstance[]): WidgetInstance[] {
+  return widgets.flatMap(w => {
+    if (!(w.type in WIDGET_META)) return [];
+    const items = w.type === 'smart-stack' ? w.settings?.items : undefined;
+    if (!Array.isArray(items)) return [w];
+    const kept = items.filter((it: { type: string }) => it.type in WIDGET_META);
+    if (kept.length === items.length) return [w];
+    return kept.length ? [{ ...w, settings: { ...w.settings, items: kept, currentIndex: 0 } }] : [];
+  });
+}
 
 export class ConfigStore {
   private configPath: string;
@@ -79,7 +92,7 @@ export class ConfigStore {
         const raw = fs.readFileSync(this.configPath, 'utf8');
         const parsed = JSON.parse(raw);
         return {
-          widgets: Array.isArray(parsed.widgets) ? parsed.widgets : DEFAULT_WIDGETS,
+          widgets: Array.isArray(parsed.widgets) ? withoutRemovedTypes(parsed.widgets) : DEFAULT_WIDGETS,
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
         };
       }

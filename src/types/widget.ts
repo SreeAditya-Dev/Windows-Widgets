@@ -1,10 +1,8 @@
-export type WidgetSize = 'small' | 'medium' | 'large' | 'xl';
+export type WidgetSize = 'small' | 'medium' | 'large';
 
 export type WidgetType =
   | 'calendar'
   | 'date'
-  | 'photos'
-  | 'photo-stack'
   | 'timer'
   | 'smart-stack'
   | 'system'
@@ -14,9 +12,7 @@ export type WidgetType =
   | 'world-clock'
   | 'notes'
   | 'todo'
-  | 'weather'
-  | 'stopwatch'
-  | 'calculator';
+  | 'stopwatch';
 
 export interface WidgetPosition {
   x: number;
@@ -26,28 +22,6 @@ export interface WidgetPosition {
 export interface CalendarSettings {
   showEvents: boolean;
   firstDayOfWeek: 0 | 1; // 0: Sunday, 1: Monday
-}
-
-export interface PhotosSettings {
-  folderPath?: string;
-  cycleIntervalSeconds: number;
-  effect: 'ken-burns' | 'fade' | 'static';
-  customImages?: string[];
-  /** Where customImages came from: a whole folder or a single photo */
-  source?: 'folder' | 'photo';
-  /** Folder name or photo name shown on the widget */
-  sourceLabel?: string;
-}
-
-export interface PhotoStackSettings {
-  layout: 'fan' | 'cascade' | 'deck' | 'pile';
-  /** White print-style border around each photo */
-  frame: boolean;
-  autoplay: boolean;
-  autoplayIntervalSeconds: number;
-  customImages?: string[];
-  source?: 'folder' | 'photo';
-  sourceLabel?: string;
 }
 
 export interface TimerSettings {
@@ -81,13 +55,6 @@ export interface TodoItem {
 export interface TodoSettings {
   title: string;
   items: TodoItem[];
-}
-
-export interface WeatherSettings {
-  city?: string;
-  latitude?: number;
-  longitude?: number;
-  unit: 'c' | 'f';
 }
 
 export interface SmartStackItem {
@@ -168,13 +135,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export const WIDGET_DIMENSIONS: Record<WidgetSize, { width: number; height: number }> = {
   small: { width: 170, height: 170 },
   medium: { width: 360, height: 170 },
-  large: { width: 360, height: 360 },
-  xl: { width: 740, height: 360 }
+  large: { width: 360, height: 360 }
 };
 
 export const SIZE_LABELS: Record<WidgetSize, string> = {
   small: 'Small',
   medium: 'Medium',
-  large: 'Large',
-  xl: 'Extra Large'
+  large: 'Large'
 };

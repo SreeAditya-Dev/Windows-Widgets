@@ -5,14 +5,10 @@ export interface WidgetMeta {
   type: WidgetType;
   title: string;
   description: string;
-  category: 'Clocks' | 'Productivity' | 'System' | 'Utilities' | 'Photos' | 'Featured';
+  category: 'Clocks' | 'Productivity' | 'System' | 'Utilities' | 'Featured';
   sizes: WidgetSize[];
   defaultSize: WidgetSize;
   tint: string;
-  /** Widget paints its own full-bleed background (photos, weather) */
-  fullBleed?: boolean;
-  /** No surface at all: content sits straight on the desktop and may overflow the widget bounds */
-  bare?: boolean;
 }
 
 export const WIDGET_META: Record<WidgetType, WidgetMeta> = {
@@ -97,25 +93,6 @@ export const WIDGET_META: Record<WidgetType, WidgetMeta> = {
     defaultSize: 'small',
     tint: '#FF9EC7'
   },
-  calculator: {
-    type: 'calculator',
-    title: 'Calculator',
-    description: 'A handy calculator that is always one click away.',
-    category: 'Utilities',
-    sizes: ['large'],
-    defaultSize: 'large',
-    tint: '#C3A6FF'
-  },
-  weather: {
-    type: 'weather',
-    title: 'Weather',
-    description: 'Current conditions and forecast for any city (Open-Meteo).',
-    category: 'Utilities',
-    sizes: ['small', 'medium', 'large'],
-    defaultSize: 'small',
-    tint: '#6FB7FF',
-    fullBleed: true
-  },
   system: {
     type: 'system',
     title: 'System Monitor',
@@ -133,27 +110,6 @@ export const WIDGET_META: Record<WidgetType, WidgetMeta> = {
     sizes: ['small', 'medium'],
     defaultSize: 'small',
     tint: '#9BE38A'
-  },
-  photos: {
-    type: 'photos',
-    title: 'Photos',
-    description: 'Relive favourite memories from any folder on your PC.',
-    category: 'Photos',
-    sizes: ['small', 'medium', 'large', 'xl'],
-    defaultSize: 'medium',
-    tint: '#B7C4D6',
-    fullBleed: true
-  },
-  'photo-stack': {
-    type: 'photo-stack',
-    title: 'Photo Stack',
-    description: 'A pile of photos you can flick through — drag the top one away to see the next.',
-    category: 'Photos',
-    sizes: ['small', 'large'],
-    defaultSize: 'small',
-    tint: '#FFB36B',
-    fullBleed: true,
-    bare: true
   },
   'smart-stack': {
     type: 'smart-stack',
@@ -174,14 +130,10 @@ export const WIDGET_ORDER: WidgetType[] = [
   'calendar',
   'notes',
   'todo',
-  'weather',
   'system',
   'battery',
   'timer',
   'stopwatch',
-  'calculator',
-  'photos',
-  'photo-stack',
   'smart-stack'
 ];
 
@@ -193,10 +145,6 @@ export function defaultSettingsFor(type: WidgetType): Record<string, any> {
       return { showEvents: false, firstDayOfWeek: 1 };
     case 'date':
       return { firstDayOfWeek: 1 };
-    case 'photos':
-      return { cycleIntervalSeconds: 15, effect: 'ken-burns' };
-    case 'photo-stack':
-      return { layout: 'deck', frame: false, autoplay: false, autoplayIntervalSeconds: 8 };
     case 'timer':
       return { defaultDurationSeconds: 300, soundEnabled: true, soundVolume: 0.8 };
     case 'analog-clock':
@@ -222,14 +170,12 @@ export function defaultSettingsFor(type: WidgetType): Record<string, any> {
           { id: uid(), text: 'Drink water', done: true }
         ]
       };
-    case 'weather':
-      return { unit: 'c' };
     case 'smart-stack':
       return {
         items: [
           { id: uid(), type: 'analog-clock', title: 'Clock' },
           { id: uid(), type: 'date', title: 'Date' },
-          { id: uid(), type: 'weather', title: 'Weather', settings: { unit: 'c' } }
+          { id: uid(), type: 'calendar', title: 'Calendar' }
         ],
         currentIndex: 0,
         autoRotate: false,

@@ -7,7 +7,7 @@ import { WIDGET_COMPONENTS } from '../../widgets/registry';
 const FALLBACK: SmartStackItem[] = [
   { id: 'item-clock', type: 'analog-clock', title: 'Clock' },
   { id: 'item-date', type: 'date', title: 'Date' },
-  { id: 'item-weather', type: 'weather', title: 'Weather' }
+  { id: 'item-calendar', type: 'calendar', title: 'Calendar' }
 ];
 
 export const SmartStack: React.FC<WidgetProps<SmartStackSettings>> = ({ id, size, settings, onSettings, preview }) => {

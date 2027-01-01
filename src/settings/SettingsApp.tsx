@@ -248,7 +248,7 @@ export const SettingsApp: React.FC = () => {
                 <WidgetPreview
                   type={selected.type}
                   size={selected.size}
-                  scale={selected.size === 'xl' ? 0.35 : selected.size === 'small' ? 0.6 : 0.45}
+                  scale={selected.size === 'small' ? 0.6 : 0.45}
                   scheme={scheme}
                   tint={selected.tint}
                   settings={selected.settings}
@@ -338,9 +338,6 @@ export const SettingsApp: React.FC = () => {
             <Group>
               <Row label="Widgets on desktop">
                 <span className="text-[12.5px] text-ink/60">{widgets.length}</span>
-              </Row>
-              <Row label="Weather data">
-                <span className="text-[12.5px] text-ink/60">Open-Meteo.com</span>
               </Row>
               <Row label="Settings file">
                 <span className="text-[12px] text-ink/60">%APPDATA%\mac-widgets-windows\widgets-config.json</span>

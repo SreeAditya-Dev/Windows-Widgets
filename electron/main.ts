@@ -1,13 +1,12 @@
-import { app, BrowserWindow, screen, ipcMain, dialog, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, screen, ipcMain, nativeTheme, shell } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { pathToFileURL } from 'url';
 import { pinWindowToDesktop, startDesktopGuard, setWindowActivatable, lowerWindowToBottom, reapplyDesktopGuard } from './win32';
 import { ConfigStore } from './store';
 import { setupTray, refreshTray, TrayActions } from './tray';
 import type { StoredConfig, AppSettings } from '../src/types/widget';
-import type { SystemStats, WidgetCommand, PhotoPick } from '../src/types/ipc';
+import type { SystemStats, WidgetCommand } from '../src/types/ipc';
 
 // ==========================================
 // 1. RAM & Chromium Optimization Flags
@@ -356,38 +355,6 @@ app.whenReady().then(() => {
 
   ipcMain.on('close-window', event => BrowserWindow.fromWebContents(event.sender)?.close());
   ipcMain.on('minimize-window', event => BrowserWindow.fromWebContents(event.sender)?.minimize());
-
-  ipcMain.handle('open-photo-dialog', async (event, kind: PhotoPick['kind']): Promise<PhotoPick | null> => {
-    // Never parent the dialog to the widget layer: when an owned dialog closes, Windows
-    // activates its owner and brings the whole full-screen layer in front of every app
-    const sender = BrowserWindow.fromWebContents(event.sender);
-    const parent = sender && sender !== widgetWindow ? sender : undefined;
-    const imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'avif', 'gif'];
-    const options: Electron.OpenDialogOptions =
-      kind === 'photo'
-        ? { title: 'Choose a Photo', properties: ['openFile'], filters: [{ name: 'Images', extensions: imageExtensions }] }
-        : { title: 'Choose a Photo Folder', properties: ['openDirectory'] };
-    const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
-
-    if (result.canceled || result.filePaths.length === 0) return null;
-    const picked = result.filePaths[0];
-    // pathToFileURL escapes spaces, '#' and '%' so the URL works inside CSS url()
-    const toUrl = (file: string) => pathToFileURL(file).href;
-
-    if (kind === 'photo') {
-      return { kind, label: path.parse(picked).name, images: [toUrl(picked)] };
-    }
-    try {
-      const images = fs
-        .readdirSync(picked)
-        .filter(f => imageExtensions.includes(path.extname(f).slice(1).toLowerCase()))
-        .map(f => toUrl(path.join(picked, f)));
-      return { kind, label: path.basename(picked), images };
-    } catch (e) {
-      console.error('[Main] Failed to read image folder:', e);
-      return { kind, label: path.basename(picked), images: [] };
-    }
-  });
 
   ipcMain.on('close-app', () => app.quit());
 

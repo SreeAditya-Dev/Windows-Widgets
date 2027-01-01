@@ -32,12 +32,11 @@ They live on your desktop behind your apps, just like on a Mac.
 |---|---|
 | Clocks | Analog Clock (S/M), Flip Clock (M/L), World Clock (M/L) |
 | Productivity | Calendar (S/M/L), Notes (S/M/L), Reminders / To-do (S/M/L) |
-| Utilities | Weather (S/M/L, [Open-Meteo](https://open-meteo.com), no API key), Timer (S/M), Stopwatch with laps (S/M), Calculator (L) |
+| Utilities | Timer (S/M), Stopwatch with laps (S/M) |
 | System | System Monitor with CPU, memory and disk rings (S/M/L), Batteries (S/M) |
-| Photos | Photos from any folder (S/M/L/XL) |
 | Featured | Smart Stack |
 
-Sizes follow macOS: Small 170×170, Medium 360×170, Large 360×360, Extra Large 740×360.
+Sizes follow macOS: Small 170×170, Medium 360×170, Large 360×360.
 
 ## Install
 
@@ -63,7 +62,7 @@ Sizes follow macOS: Small 170×170, Medium 360×170, Large 360×360, Extra Large
 - **General:** launch at sign-in, keep widgets on Show Desktop, always on top, lock all widgets.
 - **Appearance:** theme, widget style, opacity, corner radius, accent colour.
 - **Desktop & Layout:** snap to grid, grid size, spacing, Arrange Widgets.
-- **Widgets:** per-widget options such as time zones, weather city and units, photo folder, first day of the week, timer sound.
+- **Widgets:** per-widget options such as time zones, first day of the week, timer sound.
 
 Settings are stored in `%APPDATA%\mac-widgets-windows\widgets-config.json`.
 

@@ -1,8 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { WidgetInstance, SIZE_LABELS, WidgetType, SmartStackItem } from '../types/widget';
 import { WIDGET_META, WIDGET_ORDER, TINT_SWATCHES, defaultSettingsFor } from '../widgets/defaults';
-import { searchCity, GeoResult } from '../widgets/weatherApi';
-import { choosePhotos } from '../widgets/shared';
 import { useWidgetStore } from '../hooks/useWidgetStore';
 import { Group, Row, Switch, Segmented, Slider, Swatches, Button, TextInput, Select } from './controls';
 import { Trash2, Plus, X } from 'lucide-react';
@@ -21,61 +19,6 @@ const zoneOptions = (withLocal: boolean) => [
 ];
 
 const cityFromZone = (z: string) => z.split('/').pop()!.replace(/_/g, ' ');
-
-const photoSourceHint = (s: { customImages?: string[]; source?: string; sourceLabel?: string }) => {
-  const count = s.customImages?.length || 0;
-  if (!count) return 'Showing sample photos';
-  if (s.source === 'photo' || count === 1) return `One photo${s.sourceLabel ? `: ${s.sourceLabel}` : ''}`;
-  return `${count} photos${s.sourceLabel ? ` from “${s.sourceLabel}”` : ''}`;
-};
-
-const CitySearch: React.FC<{ onPick: (g: GeoResult) => void }> = ({ onPick }) => {
-  const [q, setQ] = useState('');
-  const [res, setRes] = useState<GeoResult[]>([]);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    if (q.trim().length < 2) {
-      setRes([]);
-      setErr('');
-      return;
-    }
-    const t = setTimeout(
-      () =>
-        searchCity(q)
-          .then(r => {
-            setRes(r);
-            setErr(r.length ? '' : 'No matching cities');
-          })
-          .catch(() => setErr('Could not reach the weather service')),
-      300
-    );
-    return () => clearTimeout(t);
-  }, [q]);
-
-  return (
-    <div className="w-full">
-      <TextInput value={q} onChange={setQ} placeholder="Search for a city…" className="w-full" />
-      {(res.length > 0 || err) && (
-        <div className="mt-1.5 rounded-md border border-ink/10 overflow-hidden">
-          {res.map(r => (
-            <button
-              key={`${r.latitude},${r.longitude}`}
-              onClick={() => {
-                onPick(r);
-                setQ('');
-              }}
-              className="w-full text-left px-3 py-1.5 text-[12.5px] hover:bg-accent hover:text-white"
-            >
-              <b className="font-semibold">{r.name}</b>
-              <span className="opacity-70">{[r.admin1, r.country].filter(Boolean).length ? `, ${[r.admin1, r.country].filter(Boolean).join(', ')}` : ''}</span>
-            </button>
-          ))}
-          {err && <div className="px-3 py-1.5 text-[12px] text-ink/50">{err}</div>}
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const WidgetEditor: React.FC<{ widget: WidgetInstance; style: string }> = ({ widget, style }) => {
   const updateSettings = useWidgetStore(s => s.updateSettings);
@@ -168,17 +111,6 @@ export const WidgetEditor: React.FC<{ widget: WidgetInstance; style: string }> =
         </Group>
       )}
 
-      {widget.type === 'weather' && (
-        <Group title="Weather" footer="Forecast data by Open-Meteo.com — no account needed.">
-          <Row label="Location" hint={s.city ? `Currently: ${s.city}` : 'No city chosen yet'} stacked>
-            <CitySearch onPick={g => set({ city: g.name, latitude: g.latitude, longitude: g.longitude })} />
-          </Row>
-          <Row label="Units">
-            <Segmented value={s.unit} options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} onChange={v => set({ unit: v })} />
-          </Row>
-        </Group>
-      )}
-
       {widget.type === 'todo' && (
         <Group title="Reminders">
           <Row label="List name">
@@ -218,97 +150,6 @@ export const WidgetEditor: React.FC<{ widget: WidgetInstance; style: string }> =
           <Row label="Volume">
             <Slider value={s.soundVolume ?? 0.8} min={0} max={1} step={0.05} onChange={v => set({ soundVolume: v })} format={v => `${Math.round(v * 100)}%`} />
           </Row>
-        </Group>
-      )}
-
-      {widget.type === 'photos' && (
-        <Group title="Photos">
-          <Row label="Show" hint={photoSourceHint(s)}>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Button
-                onClick={async () => {
-                  const patch = await choosePhotos('photo');
-                  if (patch) set(patch);
-                }}
-              >
-                One Photo…
-              </Button>
-              <Button
-                onClick={async () => {
-                  const patch = await choosePhotos('folder');
-                  if (patch) set(patch);
-                }}
-              >
-                Folder…
-              </Button>
-            </div>
-          </Row>
-          {!!s.customImages?.length && (
-            <Row label="Go back to the sample photos">
-              <Button onClick={() => set({ customImages: [], source: undefined, sourceLabel: undefined })}>Use Samples</Button>
-            </Row>
-          )}
-          {(s.customImages?.length || 0) !== 1 && (
-            <Row label="Change photo every">
-              <Slider value={s.cycleIntervalSeconds} min={5} max={120} step={5} onChange={v => set({ cycleIntervalSeconds: v })} format={v => `${v}s`} />
-            </Row>
-          )}
-          <Row label="Motion">
-            <Segmented value={s.effect === 'static' ? 'static' : 'ken-burns'} options={[{ value: 'ken-burns', label: 'Ken Burns' }, { value: 'static', label: 'Still' }]} onChange={v => set({ effect: v })} />
-          </Row>
-        </Group>
-      )}
-
-      {widget.type === 'photo-stack' && (
-        <Group title="Photo Stack" footer="Click the top photo to flip to the next one. Drag anywhere on the stack to move it.">
-          <Row label="Show" hint={photoSourceHint(s)}>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <Button
-                onClick={async () => {
-                  const patch = await choosePhotos('photo');
-                  if (patch) set(patch);
-                }}
-              >
-                One Photo…
-              </Button>
-              <Button
-                onClick={async () => {
-                  const patch = await choosePhotos('folder');
-                  if (patch) set(patch);
-                }}
-              >
-                Folder…
-              </Button>
-            </div>
-          </Row>
-          {!!s.customImages?.length && (
-            <Row label="Go back to the sample photos">
-              <Button onClick={() => set({ customImages: [], source: undefined, sourceLabel: undefined })}>Use Samples</Button>
-            </Row>
-          )}
-          <Row label="Layout">
-            <Segmented
-              value={s.layout}
-              options={[
-                { value: 'fan', label: 'Fan' },
-                { value: 'cascade', label: 'Cascade' },
-                { value: 'deck', label: 'Deck' },
-                { value: 'pile', label: 'Pile' }
-              ]}
-              onChange={v => set({ layout: v })}
-            />
-          </Row>
-          <Row label="Photo border" hint="A white edge like a printed photo.">
-            <Switch on={!!s.frame} onChange={v => set({ frame: v })} />
-          </Row>
-          <Row label="Shuffle automatically">
-            <Switch on={!!s.autoplay} onChange={v => set({ autoplay: v })} />
-          </Row>
-          {s.autoplay && (
-            <Row label="Shuffle every">
-              <Slider value={s.autoplayIntervalSeconds} min={3} max={60} step={1} onChange={v => set({ autoplayIntervalSeconds: v })} format={v => `${v}s`} />
-            </Row>
-          )}
         </Group>
       )}
 
