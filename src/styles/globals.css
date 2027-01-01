@@ -47,6 +47,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* An app hides the whole layer: animations wait where they are */
+.covered * {
+  animation-play-state: paused !important;
+}
+
 /* ---------- Widget shell ---------- */
 .widget-shell {
   position: absolute;

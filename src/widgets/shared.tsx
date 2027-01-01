@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { WidgetSize, PhotosSettings } from '../types/widget';
 
 export interface WidgetProps<S = Record<string, any>> {
@@ -19,6 +19,28 @@ export async function choosePhotos(kind: 'folder' | 'photo'): Promise<Partial<Ph
   return { customImages: pick.images, source: pick.kind, sourceLabel: pick.label };
 }
 
+let covered = false;
+const coveredListeners = new Set<() => void>();
+window.electronAPI?.onCovered(value => {
+  covered = value;
+  document.documentElement.classList.toggle('covered', value);
+  coveredListeners.forEach(notify => notify());
+});
+const subscribeCovered = (notify: () => void) => {
+  coveredListeners.add(notify);
+  return () => coveredListeners.delete(notify);
+};
+
+/** True while an app window hides the whole widget layer. Only drawing may stop then: timers must keep running. */
+export const useCovered = () => useSyncExternalStore(subscribeCovered, () => covered);
+
+/** The latest value, held still while the layer is covered, so nothing is redrawn that nobody can see. */
+export function useWhileVisible<T>(value: T): T {
+  const shown = useRef(value);
+  if (!useCovered()) shown.current = value;
+  return shown.current;
+}
+
 /** Re-render every `ms` milliseconds, aligned to the wall clock. */
 export function useNow(ms = 1000): Date {
   const [now, setNow] = useState(() => new Date());
@@ -31,7 +53,7 @@ export function useNow(ms = 1000): Date {
     timer = setTimeout(tick, ms - (Date.now() % ms));
     return () => clearTimeout(timer);
   }, [ms]);
-  return now;
+  return useWhileVisible(now);
 }
 
 export interface ZonedTime {
@@ -115,16 +137,67 @@ interface RingProps {
   children?: React.ReactNode;
 }
 
+const RING_GLIDE: KeyframeAnimationOptions = { duration: 800, easing: 'cubic-bezier(0.3,0.8,0.3,1)' };
+
+/** Milliseconds until a ring glide of `pixels` has less than a quarter of a pixel left to go. */
+const glideEnd = (pixels: number) => {
+  let u = 1; // parameter of the easing curve above
+  const left = () => 1 - (2.4 * (1 - u) ** 2 * u + 3 * (1 - u) * u ** 2 + u ** 3);
+  while (u > 0 && left() * pixels < 0.25) u -= 0.01;
+  return 800 * (0.9 * (1 - u) ** 2 * u + 0.9 * (1 - u) * u ** 2 + u ** 3);
+};
+
 /** macOS Batteries-style progress ring */
 export const Ring: React.FC<RingProps> = ({ value, size, stroke = 6, color, track, children }) => {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value || 0));
+
+  const arc = useRef<SVGCircleElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  const last = useRef(v);
+  useLayoutEffect(() => {
+    const from = last.current;
+    last.current = v;
+    const change = Math.abs(v - from);
+    // Less than a tenth of a pixel: nothing to see
+    if (change * c < 0.1) return;
+
+    const low = Math.min(v, from);
+    const offset = (x: number) => `${c * (1 - x)}`;
+    if (change > low) {
+      // The moving piece would stick out behind the start of the ring, so redraw the whole arc
+      const glide = arc.current!.animate([{ strokeDashoffset: offset(from) }, { strokeDashoffset: offset(v) }], RING_GLIDE);
+      return () => glide.cancel();
+    }
+    // The part that stays is drawn once; the GPU turns a piece just long enough to cover the change.
+    // Animate nothing but the transform: any other property moves the work back to the page.
+    const still = arc.current!;
+    const piece = tip.current!;
+    still.style.strokeDashoffset = offset(low);
+    piece.querySelector('circle')!.style.strokeDasharray = `${change * c} ${c}`;
+    piece.style.visibility = 'visible';
+    const turn = (x: number) => `rotate(${(x - change) * 360 - 90}deg)`;
+    const glide = piece.animate([{ transform: turn(from) }, { transform: turn(v) }], { ...RING_GLIDE, fill: 'forwards' });
+    glide.onfinish = () => {
+      still.style.strokeDashoffset = offset(v);
+      piece.style.visibility = 'hidden';
+    };
+    // The slow tail is too small to see, but would cost as many frames as the rest
+    const end = setTimeout(() => glide.finish(), glideEnd(change * c * window.devicePixelRatio));
+    return () => {
+      clearTimeout(end);
+      glide.cancel();
+      piece.style.visibility = 'hidden';
+    };
+  }, [v, c]);
+
   return (
     <div className="relative flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={track || 'rgb(var(--ink) / 0.12)'} />
         <circle
+          ref={arc}
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -133,9 +206,14 @@ export const Ring: React.FC<RingProps> = ({ value, size, stroke = 6, color, trac
           stroke={color}
           strokeLinecap="round"
           strokeDasharray={`${c} ${c}`}
-          style={{ strokeDashoffset: c * (1 - v), transition: 'stroke-dashoffset 0.8s cubic-bezier(0.3,0.8,0.3,1)' }}
+          style={{ strokeDashoffset: c * (1 - v) }}
         />
       </svg>
+      <div ref={tip} className="absolute inset-0" style={{ willChange: 'transform', visibility: 'hidden' }}>
+        <svg width={size} height={size}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={color} strokeLinecap="round" />
+        </svg>
+      </div>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>
     </div>
   );

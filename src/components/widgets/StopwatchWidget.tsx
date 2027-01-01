@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { WidgetProps, pad2 } from '../../widgets/shared';
+import { WidgetProps, pad2, useCovered } from '../../widgets/shared';
 
 const format = (ms: number) => {
   const m = Math.floor(ms / 60000);
@@ -14,9 +14,10 @@ export const StopwatchWidget: React.FC<WidgetProps> = ({ size }) => {
   const [laps, setLaps] = useState<number[]>([]);
   const startedAt = useRef(0);
   const base = useRef(0);
+  const covered = useCovered();
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || covered) return;
     let raf = 0;
     let last = 0;
     const loop = (t: number) => {
@@ -29,7 +30,7 @@ export const StopwatchWidget: React.FC<WidgetProps> = ({ size }) => {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [running]);
+  }, [running, covered]);
 
   const toggle = () => {
     if (running) {

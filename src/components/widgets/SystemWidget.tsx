@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { WidgetProps, Ring, loadColor, formatBytes } from '../../widgets/shared';
+import { WidgetProps, Ring, loadColor, formatBytes, useWhileVisible } from '../../widgets/shared';
 import { SystemStats } from '../../types/ipc';
 import { Cpu, MemoryStick, HardDrive } from 'lucide-react';
 
@@ -25,13 +25,21 @@ function useSystemStats(interval = 2000) {
     let alive = true;
     const load = () => api.getSystemStats().then(s => alive && setStats(s)).catch(() => {});
     load();
-    const t = setInterval(load, interval);
+    // On the full second, so the rings move in the same frames as the clock's second hand
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      t = setTimeout(() => {
+        load();
+        next();
+      }, interval - (Date.now() % interval));
+    };
+    next();
     return () => {
       alive = false;
-      clearInterval(t);
+      clearTimeout(t);
     };
   }, [interval]);
-  return stats || DEMO;
+  return useWhileVisible(stats || DEMO);
 }
 
 const uptimeLabel = (s: number) => {

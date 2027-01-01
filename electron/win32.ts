@@ -7,6 +7,8 @@ const WS_EX_TOOLWINDOW = 0x00000080;
 const WS_EX_NOACTIVATE = 0x08000000;
 const WS_EX_APPWINDOW = 0x00040000;
 const WS_EX_TOPMOST = 0x00000008;
+const WS_EX_TRANSPARENT = 0x00000020;
+const WS_EX_LAYERED = 0x00080000;
 
 const GW_HWNDNEXT = 2;
 const DWMWA_CLOAKED = 14;
@@ -30,6 +32,7 @@ interface Win32API {
   SetWindowPos: (hwnd: number, after: number, x: number, y: number, cx: number, cy: number, flags: number) => boolean;
   GetForegroundWindow: () => number;
   GetClassNameW: (hwnd: number, buf: Buffer, max: number) => number;
+  GetWindowRect: (hwnd: number, out: Buffer) => boolean;
   IsIconic: (hwnd: number) => boolean;
   IsWindowVisible: (hwnd: number) => boolean;
   ShowWindow: (hwnd: number, cmd: number) => boolean;
@@ -56,6 +59,7 @@ if (process.platform === 'win32') {
       SetWindowPos: user32.func('SetWindowPos', 'bool', ['intptr_t', 'intptr_t', 'int', 'int', 'int', 'int', 'uint32_t']),
       GetForegroundWindow: user32.func('GetForegroundWindow', 'intptr_t', []),
       GetClassNameW: user32.func('GetClassNameW', 'int', ['intptr_t', 'void *', 'int']),
+      GetWindowRect: user32.func('GetWindowRect', 'bool', ['intptr_t', 'void *']),
       IsIconic: user32.func('IsIconic', 'bool', ['intptr_t']),
       IsWindowVisible: user32.func('IsWindowVisible', 'bool', ['intptr_t']),
       ShowWindow: user32.func('ShowWindow', 'bool', ['intptr_t', 'int']),
@@ -250,6 +254,21 @@ function isCloaked(hwnd: number): boolean {
   return api.DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, cloakBuf, 4) === 0 && cloakBuf.readUInt32LE(0) !== 0;
 }
 
+const innerRect = Buffer.alloc(16);
+const outerRect = Buffer.alloc(16);
+/** True if `hwnd` is a solid, visible window over the whole widget layer. */
+function coversLayer(hwnd: number): boolean {
+  if (!api || !api.IsWindowVisible(hwnd) || api.IsIconic(hwnd) || isCloaked(hwnd)) return false;
+  if (Number(api.GetWindowLongPtr(hwnd, GWL_EXSTYLE)) & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) return false;
+  if (!api.GetWindowRect(ownHwnd, innerRect) || !api.GetWindowRect(hwnd, outerRect)) return false;
+  return (
+    outerRect.readInt32LE(0) <= innerRect.readInt32LE(0) &&
+    outerRect.readInt32LE(4) <= innerRect.readInt32LE(4) &&
+    outerRect.readInt32LE(8) >= innerRect.readInt32LE(8) &&
+    outerRect.readInt32LE(12) >= innerRect.readInt32LE(12)
+  );
+}
+
 /**
  * True when the desktop is actually in front of every app window – Show Desktop
  * (Win+D, 3-finger swipe, the taskbar corner) raises a desktop WorkerW above them,
@@ -294,7 +313,9 @@ export function startDesktopGuard(
   win: BrowserWindow,
   getOptions: () => DesktopGuardOptions,
   /** Called when a normal app is activated while overlay UI (gallery / edit mode / menu) is open */
-  onAppActivated?: () => void
+  onAppActivated?: () => void,
+  /** Called when an app window starts or stops hiding the whole layer */
+  onCoveredChange?: (covered: boolean) => void
 ): () => void {
   if (!api) return () => {};
   const w32 = api;
@@ -303,6 +324,9 @@ export function startDesktopGuard(
   type Placement = 'top' | 'bottom' | 'under-dialog';
   let applied: Placement | null = null;
   let lastForeground = -1;
+  let front = { isDesktop: false, isShell: false, isApp: false, isOwnDialog: false };
+  let coveredBy = 0;
+  let wasCovered = false;
 
   const apply = (want: Placement, fg: number) => {
     if (want === 'top') {
@@ -334,12 +358,20 @@ export function startDesktopGuard(
       const fgChanged = fg !== lastForeground;
       lastForeground = fg;
 
-      const fgClass = getClassName(fg);
-      const isDesktop = DESKTOP_CLASSES.has(fgClass);
-      const isShell = MENU_CLASSES.has(fgClass) || isShellWindow(fg);
-      const isApp = !!fg && fg !== hwnd && !isDesktop && !isShell && !isOwnProcessWindow(fg);
-      // Our own photo picker: it counts as a shell window above, but must never end up behind the layer
-      const isOwnDialog = fgClass === DIALOG_CLASS && fg !== hwnd && isOwnProcessWindow(fg);
+      if (fgChanged) {
+        const fgClass = getClassName(fg);
+        const isDesktop = DESKTOP_CLASSES.has(fgClass);
+        const isShell = MENU_CLASSES.has(fgClass) || isShellWindow(fg);
+        const isOwn = isOwnProcessWindow(fg);
+        front = {
+          isDesktop,
+          isShell,
+          isApp: !!fg && fg !== hwnd && !isDesktop && !isShell && !isOwn,
+          // Our own photo picker: it counts as a shell window above, but must never end up behind the layer
+          isOwnDialog: fgClass === DIALOG_CLASS && fg !== hwnd && isOwn
+        };
+      }
+      const { isDesktop, isShell, isApp, isOwnDialog } = front;
 
       // Switching to another app ends widget editing (like macOS), so the overlay
       // can never leave the widget layer floating above that app
@@ -380,6 +412,15 @@ export function startDesktopGuard(
       // Re-apply bottom only when state changes or when focus moves
       if (want !== applied || (want !== 'top' && fgChanged)) {
         apply(want, fg);
+      }
+
+      // At the bottom every window is above us, so one that spans the layer hides it, even when it isn't focused
+      if (isApp && coversLayer(fg)) coveredBy = fg;
+      else if (coveredBy && !coversLayer(coveredBy)) coveredBy = 0;
+      const covered = want === 'bottom' && coveredBy !== 0;
+      if (covered !== wasCovered) {
+        wasCovered = covered;
+        onCoveredChange?.(covered);
       }
     } catch (err) {
       console.error('[Win32] desktop guard tick failed:', err);

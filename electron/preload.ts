@@ -21,6 +21,8 @@ export interface ElectronAPI {
   onConfigUpdated: (callback: (config: StoredConfig) => void) => () => void;
   onCommand: (callback: (cmd: WidgetCommand) => void) => () => void;
   onOpenSection: (callback: (section: string) => void) => () => void;
+  /** An app window hides the whole widget layer (true) or no longer does (false) */
+  onCovered: (callback: (covered: boolean) => void) => () => void;
 }
 
 const listen = <T>(channel: string, callback: (payload: T) => void) => {
@@ -46,7 +48,8 @@ const api: ElectronAPI = {
   closeApp: () => ipcRenderer.send('close-app'),
   onConfigUpdated: callback => listen('config-updated', callback),
   onCommand: callback => listen('widget-command', callback),
-  onOpenSection: callback => listen('open-section', callback)
+  onOpenSection: callback => listen('open-section', callback),
+  onCovered: callback => listen('covered', callback)
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);

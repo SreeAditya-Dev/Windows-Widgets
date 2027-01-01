@@ -18,6 +18,8 @@ app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-domain-reliability');
 app.commandLine.appendSwitch('disable-breakpad');
 app.commandLine.appendSwitch('disable-sync');
+// One process less: the network service runs inside the main process
+app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2');
 
 let widgetWindow: BrowserWindow | null = null;
 let settingsWindow: BrowserWindow | null = null;
@@ -103,7 +105,7 @@ function createWidgetWindow(): BrowserWindow {
       // Another app took focus while the gallery / edit mode / a menu was open: close it
       overlayActive = false;
       if (!win.isDestroyed()) win.webContents.send('widget-command', { type: 'dismiss-overlay' } satisfies WidgetCommand);
-    });
+    }, covered => win.webContents.send('covered', covered));
   });
 
   // Show Desktop must never hide the widget layer
