@@ -3,6 +3,7 @@ import { WidgetProps, Ring, loadColor, formatBytes, useWhileVisible } from '../.
 import { SystemStats } from '../../types/ipc';
 import { Cpu, MemoryStick, HardDrive } from 'lucide-react';
 
+/** Sample values for running the page in a browser, without Electron */
 const DEMO: SystemStats = {
   cpu: 23,
   memUsed: 9.4 * 1024 ** 3,
@@ -14,6 +15,9 @@ const DEMO: SystemStats = {
   cpuModel: 'CPU'
 };
 
+const EMPTY: SystemStats = { cpu: 0, memUsed: 0, memTotal: 0, diskUsed: 0, diskTotal: 0, diskLabel: 'C:', uptime: 0, cpuModel: '' };
+
+/** Null until the first real reading arrives */
 function useSystemStats(interval = 2000) {
   const [stats, setStats] = useState<SystemStats | null>(null);
   useEffect(() => {
@@ -39,7 +43,7 @@ function useSystemStats(interval = 2000) {
       clearTimeout(t);
     };
   }, [interval]);
-  return useWhileVisible(stats || DEMO);
+  return useWhileVisible(stats);
 }
 
 const uptimeLabel = (s: number) => {
@@ -50,13 +54,15 @@ const uptimeLabel = (s: number) => {
 };
 
 export const SystemWidget: React.FC<WidgetProps> = ({ size }) => {
-  const s = useSystemStats();
+  const stats = useSystemStats();
+  const s = stats || EMPTY;
+  const show = (text: string) => (stats ? text : '–');
   const cpu = s.cpu / 100;
   const mem = s.memTotal ? s.memUsed / s.memTotal : 0;
   const disk = s.diskTotal ? s.diskUsed / s.diskTotal : 0;
 
   const gauges = [
-    { key: 'cpu', label: 'CPU', value: cpu, icon: <Cpu size={14} />, detail: `${Math.round(s.cpu)}%` },
+    { key: 'cpu', label: 'CPU', value: cpu, icon: <Cpu size={14} />, detail: show(`${Math.round(s.cpu)}%`) },
     { key: 'mem', label: 'Memory', value: mem, icon: <MemoryStick size={14} />, detail: formatBytes(s.memUsed) },
     { key: 'disk', label: `Disk ${s.diskLabel}`, value: disk, icon: <HardDrive size={14} />, detail: `${formatBytes(s.diskTotal - s.diskUsed, 0)} free` }
   ];
@@ -68,16 +74,16 @@ export const SystemWidget: React.FC<WidgetProps> = ({ size }) => {
         <div className="flex-1 flex items-center justify-center">
           <Ring value={cpu} size={92} stroke={9} color={loadColor(cpu)}>
             <div className="text-center">
-              <div className="text-[22px] font-semibold tnum leading-none">{Math.round(s.cpu)}%</div>
+              <div className="text-[22px] font-semibold tnum leading-none">{show(`${Math.round(s.cpu)}%`)}</div>
               <div className="text-[10px] text-ink/50 mt-0.5">CPU</div>
             </div>
           </Ring>
         </div>
         <div className="flex justify-between text-[11px] font-medium tnum">
           <span className="text-ink/50">RAM</span>
-          <span>{Math.round(mem * 100)}%</span>
+          <span>{show(`${Math.round(mem * 100)}%`)}</span>
           <span className="text-ink/50">Disk</span>
-          <span>{Math.round(disk * 100)}%</span>
+          <span>{show(`${Math.round(disk * 100)}%`)}</span>
         </div>
       </div>
     );
@@ -91,7 +97,7 @@ export const SystemWidget: React.FC<WidgetProps> = ({ size }) => {
             <Ring value={g.value} size={78} stroke={7.5} color={loadColor(g.value)}>
               <span className="text-ink/80">{g.icon}</span>
             </Ring>
-            <div className="text-[17px] font-semibold tnum leading-none">{Math.round(g.value * 100)}%</div>
+            <div className="text-[17px] font-semibold tnum leading-none">{show(`${Math.round(g.value * 100)}%`)}</div>
             <div className="text-[10px] text-ink/50 uppercase tracking-wide font-semibold">{g.label}</div>
           </div>
         ))}
@@ -103,19 +109,19 @@ export const SystemWidget: React.FC<WidgetProps> = ({ size }) => {
     <div className="w-full h-full flex flex-col px-5 py-4">
       <div className="flex items-center justify-between">
         <div className="text-[12px] font-bold uppercase tracking-wide text-ink/50">System</div>
-        <div className="text-[11px] text-ink/50">Up {uptimeLabel(s.uptime)}</div>
+        <div className="text-[11px] text-ink/50">Up {show(uptimeLabel(s.uptime))}</div>
       </div>
       <div className="flex items-center gap-4 mt-3">
         <Ring value={disk} size={120} stroke={11} color="#0A84FF">
           <div className="text-center">
-            <div className="text-[26px] font-semibold tnum leading-none">{Math.round(disk * 100)}%</div>
+            <div className="text-[26px] font-semibold tnum leading-none">{show(`${Math.round(disk * 100)}%`)}</div>
             <div className="text-[10px] text-ink/50 mt-1">{s.diskLabel} used</div>
           </div>
         </Ring>
         <div className="flex-1 min-w-0">
           <div className="text-[16px] font-semibold">Local Disk ({s.diskLabel})</div>
-          <div className="text-[12px] text-ink/60 mt-0.5">{formatBytes(s.diskTotal - s.diskUsed)} available</div>
-          <div className="text-[12px] text-ink/40">of {formatBytes(s.diskTotal, 0)}</div>
+          <div className="text-[12px] text-ink/60 mt-0.5">{show(formatBytes(s.diskTotal - s.diskUsed))} available</div>
+          <div className="text-[12px] text-ink/40">of {show(formatBytes(s.diskTotal, 0))}</div>
         </div>
       </div>
       <div className="mt-auto space-y-3">
@@ -127,7 +133,7 @@ export const SystemWidget: React.FC<WidgetProps> = ({ size }) => {
                 {g.label}
               </span>
               <span className="text-ink/60 tnum">
-                {g.key === 'mem' ? `${formatBytes(s.memUsed)} / ${formatBytes(s.memTotal, 0)}` : g.detail}
+                {g.key === 'mem' ? show(`${formatBytes(s.memUsed)} / ${formatBytes(s.memTotal, 0)}`) : g.detail}
               </span>
             </div>
             <div className="h-2 rounded-full bg-ink/10 overflow-hidden">
