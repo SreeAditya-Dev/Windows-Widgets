@@ -1,6 +1,6 @@
 {
   "name": "mac-widgets-windows",
-  "version": "2.1.1",
+  "version": "3.0.0",
   "description": "macOS-style desktop widgets for Windows",
   "main": "dist-electron/main.js",
   "scripts": {
